@@ -2,323 +2,196 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Editor de Reporte GPS</title>
-  <link rel="stylesheet" href="https://unpkg.com" />
-  <script src="https://unpkg.com"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reporte GPS</title>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #121212; color: #fff; padding-bottom: 30px; }
-    header { background: #1e1e1e; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
-    header h1 { font-size: 16px; margin: 0; }
-    .container { max-width: 520px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
-    .card { background: #1c1c1c; border: 1px solid #2e2e2e; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-    .card-title { font-size: 13px; font-weight: 700; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.5px; display: flex; justify-content: space-between; align-items: center; }
-    label { font-size: 12px; color: #aaa; margin-bottom: 2px; display: block; }
-    input[type="text"] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #3a3a3a; background: #262626; color: #fff; font-size: 14px; }
-    input[type="text"]:focus { outline: none; border-color: #3b82f6; }
-    .row { display: flex; gap: 8px; }
-    .row > div { flex: 1; }
-    button, .file-btn { padding: 11px 14px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; user-select: none; }
-    .btn-blue { background: #2563eb; color: #fff; }
-    .btn-dark { background: #333; color: #fff; }
-    .btn-green { background: #16a34a; color: #fff; font-size: 16px; padding: 14px; width: 100%; }
-    .btn-small { padding: 6px 10px; font-size: 12px; }
-    .file-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; margin: 0; }
-    .file-btn input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
-    #mapPicker { width: 100%; height: 180px; border-radius: 8px; border: 1px solid #444; z-index: 1; }
-    .media-box { position: relative; width: 100%; background: #000; border-radius: 10px; overflow: hidden; min-height: 240px; display: flex; align-items: center; justify-content: center; border: 1px dashed #333; }
-    video, #uploadedImg, #finalImg { width: 100%; height: auto; display: block; }
-    .placeholder-text { color: #666; font-size: 13px; text-align: center; padding: 20px; }
-    .hidden { display: none !important; }
+    body { font-family: sans-serif; background: #111; color: #fff; margin: 0; padding: 15px; }
+    .box { max-width: 500px; margin: 0 auto; background: #1e1e1e; padding: 15px; border-radius: 12px; }
+    h2 { margin-top: 0; font-size: 18px; color: #60a5fa; }
+    label { display: block; font-size: 12px; color: #bbb; margin-top: 10px; }
+    input[type="text"] { width: 100%; padding: 10px; margin-top: 4px; border-radius: 6px; border: 1px solid #444; background: #2a2a2a; color: #fff; font-size: 14px; box-sizing: border-box; }
+    input[type="file"] { width: 100%; padding: 12px; margin-top: 8px; background: #2563eb; color: #fff; border-radius: 8px; font-weight: bold; box-sizing: border-box; }
+    button { width: 100%; padding: 12px; margin-top: 10px; border: none; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; }
+    .btn-cam { background: #374151; color: #fff; }
+    .btn-gen { background: #16a34a; color: #fff; }
+    .btn-dl { background: #0284c7; color: #fff; }
+    iframe { width: 100%; height: 170px; border: 0; border-radius: 8px; margin-top: 10px; background: #2a2a2a; }
+    video, canvas { width: 100%; margin-top: 10px; border-radius: 8px; background: #000; display: block; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>🛠️ Generador de Reporte GPS</h1>
-    <button class="btn-dark btn-small" id="refreshGpsBtn">📍 Actualizar GPS</button>
-  </header>
+<div class="box">
+  <h2>📸 Generador de Reporte</h2>
+  
+  <label>1. Sube una foto o abre la cámara:</label>
+  <input type="file" id="fileInput" accept="image/*" />
+  <button type="button" class="btn-cam" id="btnCam">🎥 Abrir Cámara en Vivo</button>
+  <video id="video" autoplay playsinline style="display:none;"></video>
+  <button type="button" class="btn-gen" id="btnSnap" style="display:none;">📷 Tomar esta foto</button>
 
-  <div class="container">
-    <div class="card">
-      <div class="card-title">
-        <span>1. Foto Base</span>
-        <div style="display:flex; gap:6px;">
-          <button class="btn-dark btn-small" id="switchCamBtn">🔄 Cámara</button>
-          <label class="btn-dark btn-small file-btn">
-            🖼️ Galería
-            <input type="file" id="fileInput" accept="image/*" />
-          </label>
-        </div>
-      </div>
-      <div class="media-box">
-        <div id="noCamMsg" class="placeholder-text hidden">Cámara no disponible.<br>Usa el botón <b>🖼️ Galería</b> de arriba para subir una foto.</div>
-        <video id="video" autoplay playsinline></video>
-        <img id="uploadedImg" class="hidden" alt="Foto subida" />
-        <img id="finalImg" class="hidden" alt="Resultado final" />
-      </div>
-      <div class="row" id="cameraControls">
-        <button class="btn-blue" style="width:100%;" id="captureBtn">📷 Generar Foto con Datos</button>
-      </div>
-      <div class="row hidden" id="resultControls">
-        <button class="btn-dark" id="resetBtn">↩️ Volver a editar</button>
-        <button class="btn-green" id="shareBtn">💾 Descargar / Enviar</button>
-      </div>
-    </div>
+  <label>2. Edita los datos:</label>
+  <input type="text" id="fDate" placeholder="Fecha y hora" />
+  <input type="text" id="fAddr" placeholder="Dirección" />
+  <input type="text" id="fProv" placeholder="Provincia" />
+  <input type="text" id="fAlt" placeholder="Altitud (solo número)" />
+  <input type="text" id="fCargo" placeholder="Cargo del trabajador" />
 
-    <div class="card">
-      <div class="card-title">
-        <span>2. Editar Datos del Sello</span>
-        <button class="btn-dark btn-small" id="nowBtn">🕒 Hora Actual</button>
-      </div>
-      <div>
-        <label>Fecha y Hora (editable)</label>
-        <input type="text" id="inputDate" />
-      </div>
-      <div>
-        <label>Dirección</label>
-        <input type="text" id="inputAddress" placeholder="Ej. Av. Javier Prado Este 123" />
-      </div>
-      <div class="row">
-        <div>
-          <label>Provincia / Región</label>
-          <input type="text" id="inputProvince" placeholder="Ej. Provincia de Lima" />
-        </div>
-        <div>
-          <label>Altitud (msnm)</label>
-          <input type="text" id="inputAltitude" placeholder="Ej. 154" />
-        </div>
-      </div>
-      <div>
-        <label>Cargo del Trabajador</label>
-        <input type="text" id="inputCargo" placeholder="Ej. Supervisor de Operaciones" />
-      </div>
-    </div>
+  <label>3. Vista previa de ubicación en mapa:</label>
+  <iframe id="gmap" src="https://openstreetmap.org"></iframe>
 
-    <div class="card">
-      <div class="card-title"><span>3. Ubicación en el Mapa (Arrastra el pin o haz clic)</span></div>
-      <div id="mapPicker"></div>
-      <div style="font-size:11px; color:#888; text-align:center;" id="coordsDisplay">Lat: -12.06510, Lon: -77.03150</div>
-    </div>
-  </div>
+  <button type="button" class="btn-gen" id="btnRender">✅ Actualizar Sello en la Foto</button>
+  <canvas id="canvas"></canvas>
+  <button type="button" class="btn-dl" id="btnSave">💾 Guardar / Enviar Foto</button>
+</div>
+<script>
+  const fileInput = document.getElementById('fileInput');
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const fDate = document.getElementById('fDate'), fAddr = document.getElementById('fAddr'), fProv = document.getElementById('fProv'), fAlt = document.getElementById('fAlt'), fCargo = document.getElementById('fCargo');
 
-  <canvas id="canvas" class="hidden"></canvas>
+  let baseImg = null;
 
-  <script>
-    const video = document.getElementById('video');
-    const uploadedImg = document.getElementById('uploadedImg');
-    const finalImg = document.getElementById('finalImg');
-    const noCamMsg = document.getElementById('noCamMsg');
-    const canvas = document.getElementById('canvas');
-    const inputDate = document.getElementById('inputDate');
-    const inputAddress = document.getElementById('inputAddress');
-    const inputProvince = document.getElementById('inputProvince');
-    const inputAltitude = document.getElementById('inputAltitude');
-    const inputCargo = document.getElementById('inputCargo');
+  // Datos iniciales automáticos
+  const d = new Date(), m = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  let h = d.getHours(), ap = h >= 12 ? 'p.m.' : 'a.m.'; h = h % 12 || 12;
+  fDate.value = `${d.getDate()} ${m[d.getMonth()]} ${d.getFullYear()} ${h}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')} ${ap}`;
+  fAddr.value = 'Av. Principal 123';
+  fProv.value = 'Provincia de Lima';
+  fAlt.value = '150';
+  fCargo.value = 'Supervisor de Campo';
 
-    let currentStream = null, facingMode = 'environment', usingUploadedImage = false, finalBlob = null;
-    let mapLat = -12.0651, mapLon = -77.0315;
+  function actualizarMapaOSM(lat, lon) {
+    const delta = 0.005;
+    document.getElementById('gmap').src = `https://openstreetmap.org{lon-delta},${lat-delta},${lon+delta},${lat+delta}&layer=mapnik&marker=${lat},${lon}`;
+  }
 
-    inputCargo.value = localStorage.getItem('saved_cargo') || 'Supervisor de Campo';
-    inputCargo.addEventListener('input', () => localStorage.setItem('saved_cargo', inputCargo.value));
+  // Buscar ubicación cuando escribes una dirección
+  fAddr.onchange = async function() {
+    dibujar();
+    try {
+      const q = encodeURIComponent(fAddr.value + ', ' + fProv.value);
+      const r = await fetch(`https://openstreetmap.org{q}&limit=1`);
+      const res = await r.json();
+      if (res && res[0]) {
+        actualizarMapaOSM(parseFloat(res[0].lat), parseFloat(res[0].lon));
+      }
+    } catch (e) {}
+  };
 
-    function setNowDate() {
-      const now = new Date();
-      const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-      let hours = now.getHours();
-      const ampm = hours >= 12 ? 'p.m.' : 'a.m.';
-      hours = hours % 12 || 12;
-      inputDate.value = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()} ${hours}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} ${ampm}`;
-    }
-    setNowDate();
-    document.getElementById('nowBtn').addEventListener('click', setNowDate);
-
-    const map = L.map('mapPicker').setView([mapLat, mapLon], 16);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
-    const marker = L.marker([mapLat, mapLon], { draggable: true }).addTo(map);
-
-    async function updateLocationFromCoords(lat, lon) {
-      mapLat = lat; mapLon = lon;
-      marker.setLatLng([lat, lon]); map.panTo([lat, lon]);
-      document.getElementById('coordsDisplay').textContent = `Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`;
+  // GPS del celular
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(async (p) => {
+      const lat = p.coords.latitude, lon = p.coords.longitude;
+      if (p.coords.altitude) fAlt.value = Math.round(p.coords.altitude);
+      actualizarMapaOSM(lat, lon);
       try {
-        const res = await fetch(`https://openstreetmap.org{lat}&lon=${lon}&zoom=18&addressdetails=1`);
-        const data = await res.json();
-        const addr = data.address || {};
-        const street = [addr.road, addr.house_number, addr.suburb || addr.neighbourhood].filter(Boolean).join(', ');
-        const prov = addr.province || addr.region || addr.city || addr.state || '';
-        inputAddress.value = street || data.display_name.split(',').slice(0, 2).join(',');
-        inputProvince.value = prov ? (prov.toLowerCase().includes('provincia') ? prov : `Provincia de ${prov}`) : '';
+        const r = await fetch(`https://openstreetmap.org{lat}&lon=${lon}`);
+        const a = (await r.json()).address || {};
+        if (a.road) fAddr.value = [a.road, a.house_number, a.suburb || a.neighbourhood].filter(Boolean).join(', ');
+        const pr = a.province || a.region || a.city || '';
+        if (pr) fProv.value = pr.toLowerCase().includes('provincia') ? pr : `Provincia de ${pr}`;
       } catch (e) {}
+      dibujar();
+    }, () => {});
+  }
+
+  // Subir foto de galería
+  fileInput.onchange = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = function() {
+      baseImg = img;
+      video.style.display = 'none';
+      document.getElementById('btnSnap').style.display = 'none';
+      dibujar();
+    };
+    img.src = URL.createObjectURL(file);
+  };
+
+  // Cámara en vivo
+  document.getElementById('btnCam').onclick = async function() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = stream;
+      video.style.display = 'block';
+      document.getElementById('btnSnap').style.display = 'block';
+    } catch (err) {
+      alert('No se detectó cámara o faltan permisos. Usa el botón azul de arriba para subir una foto.');
     }
+  };
 
-    marker.on('dragend', () => updateLocationFromCoords(marker.getLatLng().lat, marker.getLatLng().lng));
-    map.on('click', (e) => updateLocationFromCoords(e.latlng.lat, e.latlng.lng));
+  document.getElementById('btnSnap').onclick = function() {
+    const temp = document.createElement('canvas');
+    temp.width = video.videoWidth; temp.height = video.videoHeight;
+    temp.getContext('2d').drawImage(video, 0, 0);
+    const img = new Image();
+    img.onload = function() {
+      baseImg = img;
+      video.srcObject.getTracks().forEach(t => t.stop());
+      video.style.display = 'none';
+      document.getElementById('btnSnap').style.display = 'none';
+      dibujar();
+    };
+    img.src = temp.toDataURL('image/jpeg');
+  };
 
-    function getRealGPS() {
-      if (!navigator.geolocation) return;
-      navigator.geolocation.getCurrentPosition((pos) => {
-        inputAltitude.value = pos.coords.altitude !== null ? Math.round(pos.coords.altitude) : '150';
-        updateLocationFromCoords(pos.coords.latitude, pos.coords.longitude);
-      }, () => {
-        if (!inputAddress.value) inputAddress.value = 'Av. Principal 123';
-        if (!inputProvince.value) inputProvince.value = 'Provincia de Lima';
-        if (!inputAltitude.value) inputAltitude.value = '150';
-      }, { enableHighAccuracy: true });
-    }
-    document.getElementById('refreshGpsBtn').addEventListener('click', getRealGPS);
-    getRealGPS();
+  // Dibujar imagen + sello
+  function dibujar() {
+    if (!baseImg) return;
+    const w = baseImg.width, h = baseImg.height;
+    canvas.width = w; canvas.height = h;
+    ctx.drawImage(baseImg, 0, 0, w, h);
 
-    async function startCamera() {
-      usingUploadedImage = false;
-      uploadedImg.classList.add('hidden'); finalImg.classList.add('hidden'); noCamMsg.classList.add('hidden'); video.classList.remove('hidden');
-      if (currentStream) currentStream.getTracks().forEach(t => t.stop());
-      try {
-        currentStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
-        video.srcObject = currentStream;
-      } catch (e) {
-        video.classList.add('hidden'); noCamMsg.classList.remove('hidden');
-      }
-    }
+    const pad = Math.round(w * 0.03);
+    const boxH = Math.round(w * 0.28);
+    const boxY = h - boxH - pad;
 
-    document.getElementById('switchCamBtn').addEventListener('click', () => {
-      facingMode = facingMode === 'environment' ? 'user' : 'environment';
-      startCamera();
-    });
+    ctx.fillStyle = 'rgba(15, 15, 15, 0.85)';
+    ctx.fillRect(pad, boxY, w - pad * 2, boxH);
 
-    document.getElementById('fileInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        usingUploadedImage = true;
-        if (currentStream) currentStream.getTracks().forEach(t => t.stop());
-        video.classList.add('hidden');
-        noCamMsg.classList.add('hidden');
-        finalImg.classList.add('hidden');
-        uploadedImg.src = ev.target.result;
-        uploadedImg.classList.remove('hidden');
-        document.getElementById('resultControls').classList.add('hidden');
-        document.getElementById('cameraControls').classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
-    });
+    // Minimapa
+    const ms = boxH - pad * 1.5, mx = pad * 1.75, my = boxY + (boxH - ms) / 2;
+    ctx.fillStyle = '#e5e3df'; ctx.fillRect(mx, my, ms, ms);
+    ctx.fillStyle = '#cbe8ba'; ctx.fillRect(mx + ms*0.1, my + ms*0.1, ms*0.3, ms*0.25);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, ms * 0.06);
+    ctx.beginPath(); ctx.moveTo(mx, my + ms*0.5); ctx.lineTo(mx + ms, my + ms*0.5);
+    ctx.moveTo(mx + ms*0.5, my); ctx.lineTo(mx + ms*0.5, my + ms); ctx.stroke();
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(mx + ms/2, my + ms/2, ms*0.1, 0, Math.PI*2); ctx.fill();
 
-    function loadMapTile(lat, lon, zoom = 16) {
-      return new Promise((resolve) => {
-        const x = Math.floor((lon + 180) / 360 * Math.pow(2, zoom));
-        const y = Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * Math.pow(2, zoom));
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = `https://openstreetmap.org{zoom}/${x}/${y}.png`;
-      });
-    }
+    // Textos
+    const tx = mx + ms + pad * 1.2;
+    const fs = Math.max(14, Math.round(w * 0.025));
+    const lh = fs * 1.35;
+    let cy = my + fs * 1.1;
 
-    function fitText(ctx, text, maxWidth) {
-      if (ctx.measureText(text).width <= maxWidth) return text;
-      while (text.length > 0 && ctx.measureText(text + '...').width > maxWidth) {
-        text = text.slice(0, -1);
-      }
-      return text + '...';
-    }
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${fs}px sans-serif`;
+    ctx.fillText(fDate.value, tx, cy);
+    ctx.font = `${fs * 0.92}px sans-serif`;
+    cy += lh; ctx.fillText(fAddr.value, tx, cy);
+    cy += lh; ctx.fillText(fProv.value, tx, cy);
+    cy += lh; ctx.fillText(`Altitud: ${fAlt.value} msnm`, tx, cy);
+    cy += lh; ctx.fillStyle = '#93c5fd'; ctx.font = `bold ${fs * 0.95}px sans-serif`;
+    ctx.fillText(fCargo.value, tx, cy);
+  }
 
-    document.getElementById('captureBtn').addEventListener('click', async () => {
-      const source = usingUploadedImage ? uploadedImg : video;
-      const w = usingUploadedImage ? uploadedImg.naturalWidth : video.videoWidth;
-      const h = usingUploadedImage ? uploadedImg.naturalHeight : video.videoHeight;
-      if (!w || !h) return alert('Primero sube una foto desde Galería o activa la cámara.');
+  document.getElementById('btnRender').onclick = dibujar;
 
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(source, 0, 0, w, h);
-
-      const pad = Math.round(w * 0.03);
-      const boxH = Math.round(w * 0.28);
-      const boxY = h - boxH - pad;
-      ctx.fillStyle = 'rgba(15, 15, 15, 0.85)';
-      ctx.beginPath();
-      ctx.roundRect(pad, boxY, w - pad * 2, boxH, 12);
-      ctx.fill();
-
-      const mapSize = boxH - pad * 1.5;
-      const mapX = pad * 1.75;
-      const mapY = boxY + (boxH - mapSize) / 2;
-      ctx.fillStyle = '#2a2a2a';
-      ctx.fillRect(mapX, mapY, mapSize, mapSize);
-
-      const tileImg = await loadMapTile(mapLat, mapLon, 16);
-      if (tileImg) ctx.drawImage(tileImg, mapX, mapY, mapSize, mapSize);
-
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.arc(mapX + mapSize / 2, mapY + mapSize / 2, mapSize * 0.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = Math.max(2, Math.round(w * 0.003));
-      ctx.stroke();
-
-      const textX = mapX + mapSize + pad * 1.2;
-      const maxTextW = (w - pad * 2) - (mapSize + pad * 2.5);
-      const fontSize = Math.max(14, Math.round(w * 0.025));
-      const lineH = fontSize * 1.35;
-      let curY = mapY + fontSize * 1.1;
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `bold ${fontSize}px sans-serif`;
-      ctx.fillText(fitText(ctx, inputDate.value, maxTextW), textX, curY);
-
-      ctx.font = `${fontSize * 0.92}px sans-serif`;
-      curY += lineH;
-      ctx.fillText(fitText(ctx, inputAddress.value, maxTextW), textX, curY);
-
-      curY += lineH;
-      ctx.fillText(fitText(ctx, inputProvince.value, maxTextW), textX, curY);
-
-      curY += lineH;
-      ctx.fillText(fitText(ctx, `Altitud: ${inputAltitude.value} msnm`, maxTextW), textX, curY);
-
-      curY += lineH;
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = `bold ${fontSize * 0.95}px sans-serif`;
-      ctx.fillText(fitText(ctx, inputCargo.value, maxTextW), textX, curY);
-
-      canvas.toBlob((blob) => {
-        finalBlob = blob;
-        finalImg.src = URL.createObjectURL(blob);
-        video.classList.add('hidden');
-        uploadedImg.classList.add('hidden');
-        finalImg.classList.remove('hidden');
-        document.getElementById('cameraControls').classList.add('hidden');
-        document.getElementById('resultControls').classList.remove('hidden');
-      }, 'image/jpeg', 0.92);
-    });
-
-    document.getElementById('resetBtn').addEventListener('click', () => {
-      finalImg.classList.add('hidden');
-      usingUploadedImage ? uploadedImg.classList.remove('hidden') : video.classList.remove('hidden');
-      document.getElementById('resultControls').classList.add('hidden');
-      document.getElementById('cameraControls').classList.remove('hidden');
-    });
-
-    document.getElementById('shareBtn').addEventListener('click', async () => {
-      if (!finalBlob) return;
-      const file = new File([finalBlob], `reporte_${Date.now()}.jpg`, { type: 'image/jpeg' });
+  document.getElementById('btnSave').onclick = function() {
+    if (!baseImg) return alert('Primero selecciona o toma una foto.');
+    canvas.toBlob(async (blob) => {
+      const file = new File([blob], `reporte_${Date.now()}.jpg`, { type: 'image/jpeg' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: 'Reporte' });
-          return;
-        } catch (e) {}
+        try { await navigator.share({ files: [file] }); return; } catch (e) {}
       }
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(finalBlob);
+      a.href = URL.createObjectURL(blob);
       a.download = file.name;
       a.click();
-    });
-
-    startCamera();
-  </script>
+    }, 'image/jpeg', 0.92);
+  };
+</script>
 </body>
 </html>
+
